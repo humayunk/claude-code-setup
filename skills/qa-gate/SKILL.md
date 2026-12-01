@@ -7,7 +7,7 @@ description: Mandatory pre-ship verification gate for a web + mobile AI product.
 
 "Ship it" must never mean "ship untested." This gate is the QA step that has to pass before the deploy step. If any check fails, **stop and report; do not publish.**
 
-Pair it with the `ship-guard` hook in `hooks/`: the hook refuses any push or merge to `main` unless this gate passed in the last 30 minutes. The skill does the checking; the hook makes skipping it impossible.
+Pair it with the `ship-guard` hook in `hooks/`: unless this gate passed in the last 30 minutes, the hook refuses pushes and merges to `main` or `master`, `vercel --prod`, and production `eas` releases. The skill does the checking; the hook stops a ship that skipped it by accident.
 
 ## What's shipping, and which checks
 

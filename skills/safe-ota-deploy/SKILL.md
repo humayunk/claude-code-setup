@@ -73,7 +73,7 @@ if [ -n "$DEVKEY" ] || [ -z "$PRODKEY" ] || [ -z "$PRODAPI" ]; then
 rm -f /tmp/ota-prod.env
 ```
 
-**Only on CLEAN**, and only if steps 0 and 0b also passed in this run, write the guard marker: `date > "$(git rev-parse --show-toplevel)/.claude/.qa-gate-pass"`. A PreToolUse hook can then deny `eas update`, `eas submit` and `eas build` unless the marker is under 30 minutes old (see `hooks/ship-guard.sh` for the pattern). Never write it to get past the hook.
+**Only on CLEAN**, and only if steps 0 and 0b also passed in this run, write the guard marker: `date > "$(git rev-parse --show-toplevel)/.claude/.qa-gate-pass"`. With the `ship-guard` hook on, `eas update`, `eas build` and `eas submit` aimed at production are denied unless the marker is under 30 minutes old. Never write it to get past the hook.
 
 ### 2. Publish
 

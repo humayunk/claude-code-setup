@@ -14,7 +14,7 @@ It runs [All My Parts](https://allmyparts.me), an AI journaling app live on web,
 
 - **GitHub Issues is the source of truth.** Specs live in the repo and link from an issue; commits reference issues.
 - **Agents are narrow on purpose.** The PM agent never writes code; the engineer never picks its own work or reviews itself; the reviewers never apply their own suggestions.
-- **Shipping is gated, not trusted.** The QA gate is a skill; the ship guard is a hook. A skill can be skipped; a hook can't.
+- **Shipping is gated, not trusted.** The QA gate is a skill; the ship guard is a hook. A skill can be forgotten; a hook runs on every command.
 
 ## What's in here
 
@@ -43,7 +43,16 @@ It runs [All My Parts](https://allmyparts.me), an AI journaling app live on web,
 
 ### Hooks (`hooks/`)
 
-[`ship-guard.sh`](hooks/ship-guard.sh) is a `PreToolUse` hook on Bash. It detects `git push` to `main`, pushes while on `main`, and `gh pr merge` into `main`, and denies them (a JSON `permissionDecision: "deny"`) unless `/qa-gate` passed in the last 30 minutes. A passing gate writes a gitignored marker file; the hook checks its age. When it can't tell what a command targets (no `jq`, or a merge whose base branch `gh` can't confirm), it blocks rather than guesses.
+[`ship-guard.sh`](hooks/ship-guard.sh) is a `PreToolUse` hook on Bash. Unless `/qa-gate` passed in the last 30 minutes, it denies (a JSON `permissionDecision: "deny"`):
+
+- `git push` to a protected branch, a push while on one, and `git push --all` / `--mirror`
+- `gh pr merge` into a protected branch
+- `vercel --prod`
+- `eas update`, `eas build` and `eas submit` aimed at production
+
+Protected branches are `main` and `master` by default; set `SHIP_GUARD_BRANCHES` to change them. A passing gate writes a gitignored marker file and the hook checks its age. When it can't tell what a command targets (no `jq`, a repo it can't read, a merge whose base branch `gh` can't confirm), it blocks rather than guesses. It works on macOS and Linux; `bash hooks/ship-guard.test.sh` runs its 30-odd cases.
+
+It's a guardrail, not a sandbox. It catches the honest mistake of shipping without QA. An agent that writes the marker itself or hides the command in a script would get past it, which is why the skills tell it never to.
 
 The plugin ships the script but **does not switch the hook on**. A plugin hook would apply to every repo you open; this one only makes sense in projects that have a QA gate. Turn it on per project: copy the script to `.claude/hooks/` and add this to that project's `.claude/settings.json`:
 
@@ -67,7 +76,7 @@ The plugin ships the script but **does not switch the hook on**. A plugin hook w
 }
 ```
 
-Add `.claude/.qa-gate-pass` to `.gitignore`. The same pattern can be extended to guard `eas update` / `eas build` for a mobile app. Like every command hook, it runs with your user permissions, so read it before you enable it; it's 60 lines.
+Add `.claude/.qa-gate-pass` to `.gitignore`. Like every command hook, it runs with your user permissions, so read it before you enable it; it's about 120 lines.
 
 ## Install
 
