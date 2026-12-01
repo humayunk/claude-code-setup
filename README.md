@@ -43,9 +43,9 @@ It runs [All My Parts](https://allmyparts.me), an AI journaling app live on web,
 
 ### Hooks (`hooks/`)
 
-[`ship-guard.sh`](hooks/ship-guard.sh) is a `PreToolUse` hook on Bash. It detects `git push` to `main`, pushes while on `main`, and `gh pr merge` into `main`, and denies them unless `/qa-gate` passed in the last 30 minutes. A passing gate writes a gitignored marker file; the hook checks its age. If it can't confirm a merge's base branch, it still blocks merges that name `main` or `develop` directly; extend it to deny every unverifiable merge if you want it stricter.
+[`ship-guard.sh`](hooks/ship-guard.sh) is a `PreToolUse` hook on Bash. It detects `git push` to `main`, pushes while on `main`, and `gh pr merge` into `main`, and denies them (a JSON `permissionDecision: "deny"`) unless `/qa-gate` passed in the last 30 minutes. A passing gate writes a gitignored marker file; the hook checks its age. When it can't tell what a command targets (no `jq`, or a merge whose base branch `gh` can't confirm), it blocks rather than guesses.
 
-Wire it up in the project's `.claude/settings.json`:
+The plugin ships the script but **does not switch the hook on**. A plugin hook would apply to every repo you open; this one only makes sense in projects that have a QA gate. Turn it on per project: copy the script to `.claude/hooks/` and add this to that project's `.claude/settings.json`:
 
 ```json
 {
@@ -67,11 +67,24 @@ Wire it up in the project's `.claude/settings.json`:
 }
 ```
 
-Add `.claude/.qa-gate-pass` to `.gitignore`. The same pattern can be extended to guard `eas update` / `eas build` for a mobile app.
+Add `.claude/.qa-gate-pass` to `.gitignore`. The same pattern can be extended to guard `eas update` / `eas build` for a mobile app. Like every command hook, it runs with your user permissions, so read it before you enable it; it's 60 lines.
 
-## Using it
+## Install
 
-Copy a skill folder into `~/.claude/skills/` (or a project's `.claude/skills/`), and agents into `~/.claude/agents/`. Replace the placeholders (`<you>`, `<owner>/<app>`, `<your-prod-domain>`, `$IDEAS_REPO`) with your own values. A few things are yours to supply: `init-project` expects your own starter-template repos and the CLAUDE.md / settings.json templates in `~/.claude/templates/`, and `template` writes to your own private playbook repo. The `qa-gate` and `safe-ota-deploy` skills reference scripts (`qa-smoke.mjs`, `safety-redteam/run.ts`, `check-ota-native-deps.mjs`) that live in the app repo; the skills describe what each one checks so you can write your own.
+As a plugin (skills are namespaced, e.g. `/idea-to-ship:spec`):
+
+```
+/plugin marketplace add humayunk/claude-code-setup
+/plugin install idea-to-ship@humayunk
+```
+
+Or copy what you want: a skill folder into `~/.claude/skills/`, an agent file into `~/.claude/agents/`.
+
+**Requirements:** `git` and the GitHub CLI (`gh`). `jq` is recommended for the hook. The deploy skills assume Vercel and Expo EAS.
+
+**Make it yours.** Replace the placeholders (`<you>`, `<owner>/<app>`, `<your-prod-domain>`, `$IDEAS_REPO`). A few things are yours to supply: `init-project` expects your own starter-template repos and CLAUDE.md / settings.json templates in `~/.claude/templates/`, and `template` writes to your own private playbook repo. `qa-gate` and `safe-ota-deploy` describe scripts that live in the app repo (`qa-smoke.mjs`, `safety-redteam/run.ts`, `check-ota-native-deps.mjs`) closely enough for you to write your own.
+
+**Invocation.** `init-project`, `launch` and `template` only run when you call them (`disable-model-invocation`), because they create repos or write files. The rest load on their own when the task matches their description; `qa-gate` is meant to fire whenever you're about to ship.
 
 ## About
 

@@ -1,6 +1,7 @@
 ---
 name: launch
 description: Take a built-but-unbranded software product from working prototype to launch-ready. Researches market and competitors, defines positioning, designs brand identity (palette, typography, icon, wordmark), generates a landing page, writes monetization and marketing plans, and produces specs for reskin/auth/billing implementation. Use /launch when a personal-use project is ready to share with beta users.
+disable-model-invocation: true
 ---
 
 # /launch

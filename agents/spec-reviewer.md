@@ -1,7 +1,7 @@
 ---
 name: spec-reviewer
 description: Use proactively when there is a draft feature spec, plan-spec, or architecture document that needs critique before it goes into implementation. Triggers on "review this spec", "is this spec ready", "what's missing from this plan", "critique this design". NOT for code review — that's code-reviewer's job.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob
 model: sonnet
 ---
 

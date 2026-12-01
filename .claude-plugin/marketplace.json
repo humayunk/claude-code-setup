@@ -1,0 +1,15 @@
+{
+  "name": "humayunk",
+  "owner": {
+    "name": "Humayun Khan",
+    "url": "https://humayun.xyz"
+  },
+  "description": "Humayun Khan's Claude Code plugins for building and shipping AI products.",
+  "plugins": [
+    {
+      "name": "idea-to-ship",
+      "source": "./",
+      "description": "Skills, subagents and a ship-guard hook for designing, building and shipping AI products solo."
+    }
+  ]
+}

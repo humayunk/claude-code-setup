@@ -1,7 +1,7 @@
 ---
 name: init-project
 description: Bootstrap a new dev project with GitHub Issues tracking, repo setup, security settings, and project CLAUDE.md. Use /init-project to start a new development project.
-user-invocable: true
+disable-model-invocation: true
 ---
 
 # /init-project
@@ -304,140 +304,7 @@ packages/db/src/     — PrismaClient re-export
 
 ### Step 4b: Scaffold Clerk Auth (Local projects only, if auth selected)
 
-Skip this step if auth was not selected, or if this is a Replit project.
-
-When Clerk auth is selected, scaffold the following files in the project. These templates are derived from the pattern used across my own shipped apps — minimal, production-ready, and consistent.
-
-**1. `src/proxy.ts`** (Next.js 16; `src/middleware.ts` on earlier versions) — Route protection:
-```typescript
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-
-const isPublicRoute = createRouteMatcher([
-  "/sign-in(.*)",
-  "/sign-up(.*)",
-]);
-
-export default clerkMiddleware(async (auth, req) => {
-  if (!isPublicRoute(req)) {
-    await auth.protect();
-  }
-});
-
-export const config = {
-  matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
-  ],
-};
-```
-
-If the project has additional public routes (landing page, marketing, etc.), add them to the `createRouteMatcher` array.
-
-**2. `src/lib/auth.ts`** — Server-side userId helper:
-```typescript
-import { auth } from "@clerk/nextjs/server";
-
-export async function getUserId(): Promise<string> {
-  const { userId } = await auth();
-  return userId || "default";
-}
-```
-
-This is the single source of truth for getting the current user. Every API route calls `getUserId()` and filters/attaches userId to all queries. The `"default"` fallback supports the personal→product transition.
-
-**3. `src/app/sign-in/[[...sign-in]]/page.tsx`** — Sign-in page:
-```tsx
-import { SignIn } from "@clerk/nextjs";
-
-export default function SignInPage() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <SignIn />
-    </div>
-  );
-}
-```
-
-**4. `src/app/sign-up/[[...sign-up]]/page.tsx`** — Sign-up page:
-```tsx
-import { SignUp } from "@clerk/nextjs";
-
-export default function SignUpPage() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <SignUp />
-    </div>
-  );
-}
-```
-
-**5. Update `src/app/layout.tsx`** — Wrap app in ClerkProvider:
-
-Add `import { ClerkProvider } from "@clerk/nextjs";` and wrap the `<body>` children (or the top-level content) with `<ClerkProvider>`. If the project uses dark mode, add appearance config:
-
-```tsx
-<ClerkProvider
-  appearance={{
-    variables: { colorPrimary: "#a78bfa" },  // adjust to project's primary color
-  }}
->
-  {children}
-</ClerkProvider>
-```
-
-For dark-themed projects, optionally add `@clerk/themes`:
-```tsx
-import { dark } from "@clerk/themes";
-// ...
-<ClerkProvider appearance={{ baseTheme: dark }}>
-```
-
-**6. Update `.env.example` and `.env`** — Add Clerk env vars:
-
-`.env.example` (empty values for the template):
-```
-# Clerk Auth
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=""
-CLERK_SECRET_KEY=""
-NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
-NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up"
-```
-
-`.env`: fill in your Clerk development instance keys. Keep them in a password manager or a gitignored local file, never in this skill or any committed file.
-
-**7. Add UserButton to sidebar/nav** — Show user avatar + sign-out:
-```tsx
-import { UserButton } from "@clerk/nextjs";
-// In the sidebar or nav component:
-<UserButton appearance={{ elements: { avatarBox: "w-8 h-8" } }} />
-```
-
-**8. Install Clerk package:**
-Tell the user you need to install `@clerk/nextjs` and get confirmation before running:
-```bash
-npm install @clerk/nextjs
-```
-
-If dark theme is needed, also install `@clerk/themes`.
-
-**API route pattern reminder:**
-With Clerk scaffolded, all API routes should follow this pattern:
-```typescript
-import { getUserId } from "@/lib/auth";
-
-export async function GET() {
-  const userId = await getUserId();
-  const items = await prisma.item.findMany({ where: { userId } });
-  return NextResponse.json(items);
-}
-
-export async function POST(req: NextRequest) {
-  const userId = await getUserId();
-  const body = await req.json();
-  const item = await prisma.item.create({ data: { userId, ...body } });
-  return NextResponse.json(item, { status: 201 });
-}
-```
+Skip if auth was not selected or this is a Replit project. Otherwise scaffold the files in [references/clerk-auth.md](references/clerk-auth.md).
 
 ### Step 5: Generate .claude/STATUS.md (Local projects only)
 
@@ -529,44 +396,7 @@ git push -u origin main
 
 ### Step 7b: Deploy to Vercel (Deployed projects only)
 
-For projects with deployment (not local-only), set up Vercel via CLI:
-
-```bash
-cd ~/Development/{{repo-name}}
-
-# 1. Link project (auto-detects framework, connects GitHub)
-vercel link --yes
-
-# 2. Add all env vars from .env to all environments
-# Read each var from .env and add to production, preview, development
-for env in production preview development; do
-  vercel env add DATABASE_URL $env --value "$DATABASE_URL" --yes
-  vercel env add ANTHROPIC_API_KEY $env --value "$ANTHROPIC_API_KEY" --yes
-  # ... repeat for all env vars in .env
-done
-
-# 3. First production deploy (nothing is live yet, so the QA gate has nothing to protect).
-#    After this, production deploys go through /qa-gate and a merge to main.
-vercel --prod
-```
-
-**Important notes:**
-- Use `--yes` flag on `vercel env add` to skip interactive prompts
-- Add to all three environments: production, preview, development
-- For `preview` environment, `--yes` applies to all preview branches
-- Source env values from the project's `.env` file
-- Do NOT direct user to the Vercel dashboard — do everything via CLI
-- After first deploy, subsequent pushes to main auto-deploy via GitHub integration
-
-**Clerk env vars (if auth is included):**
-```
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-CLERK_SECRET_KEY
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-```
-
-**Next.js 16 note:** Use `proxy.ts` instead of `middleware.ts` for Clerk middleware. If both exist, the build will fail.
+Follow [references/vercel-deploy.md](references/vercel-deploy.md).
 
 ### Step 8: Summary
 
@@ -623,62 +453,11 @@ And I'll update GitHub Issues for you.
 
 ## Replit Issue Format
 
-When creating issues for Replit projects, append this section to each issue body:
-
-```markdown
-### Replit Agent Prompt
-
-> Copy and paste this into Replit Agent:
-
-[Self-contained prompt that includes:]
-- What to build (the issue's requirements)
-- Relevant context from the architecture doc
-- File paths and naming conventions
-- Acceptance criteria
-- What NOT to do (constraints)
-
-[The prompt should be fully self-contained — Replit Agent has no access to GitHub or the architecture doc, so all necessary context must be inline.]
-```
-
-**Guidelines for Replit prompts:**
-- Include enough context that the agent can work without external references
-- Reference specific file paths from the architecture doc
-- Include the acceptance criteria verbatim
-- Add "Do not modify..." constraints for files/features that should be left alone
-- Keep prompts focused on one issue's scope — don't leak other issues' work
-
----
+For Replit projects, append the section described in [references/replit.md](references/replit.md) to each issue body.
 
 ## Tech Stack Defaults
 
-When the user doesn't specify a detailed stack, use these defaults:
-
-### Web App (Next.js) — Local
-- Next.js 16 (App Router, TypeScript, Turbopack)
-- Tailwind CSS + shadcn/ui
-- SQLite + Prisma (local-only) or Neon + Prisma (deployed)
-- SWR for data fetching
-
-### Web App (Next.js) — Deployed
-- Same as above, plus:
-- Vercel for hosting (free tier)
-- Neon for database (free tier, via Vercel Marketplace)
-
-### Universal App (Expo)
-- Expo Router (SDK 52, file-based routing, web + iOS + Android)
-- NativeWind v4 (Tailwind for React Native)
-- Hono (lightweight API, Vercel serverless)
-- TanStack Query (data fetching + offline caching)
-- Prisma + Neon (database)
-- Turborepo (monorepo: apps/mobile, apps/api, packages/db)
-- Deployment: Vercel (API + web), EAS Build (mobile)
-
-### Web App (Replit)
-- Framework per user preference (Replit supports Next.js, React, etc.)
-- Replit DB or external DB
-- Replit hosting
-
----
+See [references/stack-defaults.md](references/stack-defaults.md) for the default stack per project type.
 
 ## Error Handling
 

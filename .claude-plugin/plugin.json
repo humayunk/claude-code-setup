@@ -1,0 +1,10 @@
+{
+  "name": "idea-to-ship",
+  "version": "1.0.0",
+  "description": "Skills, subagents and a ship-guard hook for designing, building and shipping AI products solo: idea to spec to repo to QA-gated deploy.",
+  "author": { "name": "Humayun Khan", "url": "https://humayun.xyz" },
+  "homepage": "https://github.com/humayunk/claude-code-setup",
+  "repository": "https://github.com/humayunk/claude-code-setup",
+  "license": "MIT",
+  "keywords": ["skills", "subagents", "hooks", "qa", "expo", "github-issues"]
+}

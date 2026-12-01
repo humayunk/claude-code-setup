@@ -1,6 +1,7 @@
 ---
+name: template
 description: Extract a reusable implementation pattern from the current project and save it to the playbook repo. Use /template to document a feature, component, or architecture for reuse in other projects.
-user-invocable: true
+disable-model-invocation: true
 ---
 
 # /template
